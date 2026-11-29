@@ -1,11 +1,14 @@
 # Hostinger (Apache): faz as páginas do site (/produtos, /sobre, /produto/...) abrirem
 # direto pelo link ou ao recarregar, entregando o index.html do React.
+# Endereços com extensão de arquivo (.txt, .json, .xml, .webp...) que não existem dão 404 de verdade —
+# senão o Google recebe o HTML do site no lugar de um robots.txt/llms.txt e acusa "arquivo inválido".
 <IfModule mod_rewrite.c>
   RewriteEngine On
   RewriteBase /
   RewriteRule ^index\.html$ - [L]
   RewriteCond %{REQUEST_FILENAME} !-f
   RewriteCond %{REQUEST_FILENAME} !-d
+  RewriteCond %{REQUEST_URI} !\.[a-zA-Z0-9]{2,5}$
   RewriteRule . /index.html [L]
 </IfModule>
 
@@ -16,4 +19,17 @@
   ExpiresByType image/png "access plus 30 days"
   ExpiresByType text/css "access plus 1 year"
   ExpiresByType application/javascript "access plus 1 year"
+  ExpiresByType text/javascript "access plus 1 year"
+</IfModule>
+
+<IfModule mod_headers.c>
+  # /assets/ = JS e CSS gerados no build, com hash no nome: cada versão nova tem outro nome,
+  # então podem ficar em cache "para sempre".
+  <FilesMatch "-[A-Za-z0-9_-]{8}\.(js|css)$">
+    Header set Cache-Control "public, max-age=31536000, immutable"
+  </FilesMatch>
+  # A página em si (index.html, inclusive /produtos, /sobre...) sempre confere se há versão nova.
+  <FilesMatch "\.html$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
 </IfModule>

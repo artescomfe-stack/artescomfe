@@ -1,0 +1,19 @@
+# Artes com Fé
+
+> Loja de arte sacra: imagens de Nossa Senhora, santos, Sagrada Família e Jesus Cristo, com acabamento sofisticado. Pedidos e atendimento pelo WhatsApp.
+
+## Páginas principais
+
+- [Início](https://artescomfe.com.br/): vitrine com destaques, mais vendidos e novidades
+- [Todos os produtos](https://artescomfe.com.br/produtos): catálogo completo com filtros por categoria e acabamento
+- [Nossa Senhora](https://artescomfe.com.br/produtos?categoria=nossa-senhora): imagens de Nossa Senhora
+- [Santos](https://artescomfe.com.br/produtos?categoria=santos): imagens de santos
+- [Sagrada Família](https://artescomfe.com.br/produtos?categoria=sagrada-familia): imagens da Sagrada Família
+- [Jesus Cristo](https://artescomfe.com.br/produtos?categoria=jesus-cristo): imagens de Jesus Cristo
+- [Promoções](https://artescomfe.com.br/promocoes): peças com preço especial
+- [Coleção](https://artescomfe.com.br/colecao): coleção em destaque
+- [Sobre nós](https://artescomfe.com.br/sobre): história da loja e como comprar
+
+## Mais
+
+- [Mapa do site](https://artescomfe.com.br/sitemap.xml): lista de todas as páginas de produto
