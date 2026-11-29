@@ -27,7 +27,9 @@
 .product-image { transition-duration: .55s; }
 
 /* entrada suave de cada página ao navegar */
-main#conteudo { animation: page-in .9s var(--ease-out) backwards; } /* backwards: sem transform depois da animação, senão o filtro "fixo" do celular fica preso dentro da página */
+/* Só ao navegar de uma página para outra. No primeiro carregamento a página já aparece visível:
+   conteúdo começando em opacidade 0 não conta como "pintado" e o Google (PageSpeed/LCP) não mede a página. */
+main#conteudo.page-enter { animation: page-in .9s var(--ease-out) backwards; } /* backwards: sem transform depois da animação, senão o filtro "fixo" do celular fica preso dentro da página */
 @keyframes page-in { from { opacity: 0; transform: translateY(14px); } }
 
 /* ---------- WhatsApp flutuante: ícone maior ---------- */
@@ -247,7 +249,9 @@ a.category { display: block; color: inherit; }
 .steps-mini b { flex: none; width: 30px; height: 30px; display: grid; place-items: center; border-radius: 50%; color: #fff; background: var(--wine); font-size: 13px; }
 .pdp-detail-photo { position: relative; margin: 0; overflow: hidden; aspect-ratio: 4 / 3; border-radius: 14px; }
 .pdp-detail-photo img { width: 100%; height: 100%; object-fit: cover; transition: transform 1.4s var(--ease-out); }
-@media (hover: hover) and (pointer: fine) { .pdp-detail-photo:hover img { transform: scale(1.05); } }
+.pdp-detail-photo img { transform: scale(var(--detail-zoom, 1)); }
+@media (hover: hover) and (pointer: fine) { .pdp-detail-photo:hover img { transform: scale(calc(var(--detail-zoom, 1) * 1.05)); } }
+
 .pdp-detail-photo figcaption { position: absolute; left: 22px; bottom: 18px; color: #fff; font-family: var(--script); font-size: 38px; text-shadow: 0 2px 14px rgba(0, 0, 0, .35); }
 
 .reviews { padding-block: 40px; }
@@ -1086,7 +1090,7 @@ footer form input:disabled { opacity: .6; }
 @media (max-width: 900px) { .hero > img { object-position: 100% 50%; } }
 .hero-copy { max-width: 580px; }
 .hero-copy > * { animation: rise 1.2s var(--ease-out) both; }
-.hero .eyebrow { color: var(--accent); }
+.hero .eyebrow { color: #765822; } /* dourado um tom mais escuro: contraste 5:1 sobre o bege (o --accent dava 3,6:1) */
 .hero-benefits svg { color: var(--accent); }
 
 /* ---------- Títulos de seção (serifa, como na perspectiva) ---------- */
@@ -1463,4 +1467,18 @@ footer form button svg { width: 18px; }
   .collection-banner img { transform: scaleX(-1) translateX(-16%); }
   @media (hover: hover) and (pointer: fine) { .collection-banner:hover img { transform: scaleX(-1) translateX(-16%) scale(1.04); } }
   .collection-banner { background: rgb(243, 234, 220); }
+}
+/* 13) Card flutuante do lado direito (como na Maré); na página do produto fica acima da barra "Comprar" */
+.spotlight { left: auto; right: 22px; }
+@media (max-width: 700px) {
+  .spotlight { left: auto; right: 12px; width: min(320px, calc(100vw - 24px)); }
+}
+body:has(.pdp-sticky) .spotlight { bottom: 96px; }
+
+/* Produto sem foto de detalhe (painel → Foto de detalhe → Retirar): as abas ocupam a largura toda.
+   Texto com largura confortável de leitura e a ficha em duas colunas no computador. */
+.pdp-details.no-photo { grid-template-columns: minmax(0, 1fr); }
+.pdp-details.no-photo .tab-panel > p { max-width: 72ch; }
+@media (min-width: 901px) {
+  .pdp-details.no-photo .spec-list { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: clamp(32px, 5vw, 72px); }
 }

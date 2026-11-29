@@ -6,7 +6,7 @@ import { useRevealObserver, useShop } from './shop.jsx'
 import { Brand, HandHeart, Instagram, Lines, SmartLink, WhatsApp } from './ui.jsx'
 import { bagMessage, helloMessage, store, whatsappLink } from './store.js'
 import { products, spotlightProducts } from './products.js'
-import { supabase } from './supabase.js'
+import { hasSupabase, restRpc } from './supabaseLazy.js'
 import { pageContent } from './content.js'
 import { SiteIcon, SocialIcon, socialHref } from './icons.jsx'
 import AlphaCredit from './alpha-credit/AlphaCredit.jsx'
@@ -130,7 +130,7 @@ function BagDrawer() {
 
   return (
     <>
-      <aside className={`bag ${bagOpen ? 'open' : ''}`} aria-hidden={!bagOpen} aria-label="Sacola">
+      <aside className={`bag ${bagOpen ? 'open' : ''}`} inert={!bagOpen} aria-label="Sacola">
         <div className="bag-head">
           <h2>Meu pedido</h2>
           <button className="icon-button" onClick={closeBag} aria-label="Fechar sacola"><X /></button>
@@ -180,9 +180,9 @@ export function Newsletter() {
   const [status, setStatus] = useState(null) // null | 'sending' | 'ok' | 'error'
   const submit = async event => {
     event.preventDefault()
-    if (!supabase) { setStatus('error'); return }
+    if (!hasSupabase) { setStatus('error'); return }
     setStatus('sending')
-    const { error } = await supabase.rpc('subscribe_newsletter', { p_email: email, p_source: 'comunidade' })
+    const { error } = await restRpc('subscribe_newsletter', { p_email: email, p_source: 'comunidade' })
     setStatus(error ? 'error' : 'ok')
     if (!error) setEmail('')
   }
@@ -296,9 +296,17 @@ export default function Layout() {
   // Filtros, ordenação e chips do catálogo atualizam a URL com "replace" — nesses casos
   // a página fica exatamente onde está (sem pular para o topo).
   const navigationType = useNavigationType()
+  // Animação de entrada só depois da primeira troca de página (ver main#conteudo.page-enter em pages.css).
+  const firstPath = useRef(location.pathname)
+  const navigated = useRef(false)
+  if (location.pathname !== firstPath.current) navigated.current = true
+  const firstRun = useRef(true)
   useEffect(() => {
     setMenuOpen(false)
     if (navigationType === 'REPLACE') return
+    // Primeira abertura do site sem âncora: o navegador já está no topo (rolar aqui força um recálculo de layout à toa).
+    if (firstRun.current && !location.hash) { firstRun.current = false; return }
+    firstRun.current = false
     // Só âncoras de verdade (#como-comprar). Links de login/confirmação voltam com "#access_token=…", que não é seletor.
     if (/^#[a-z][\w-]*$/i.test(location.hash)) {
       requestAnimationFrame(() => document.getElementById(location.hash.slice(1))?.scrollIntoView({ behavior: 'smooth' }))
@@ -336,7 +344,8 @@ export default function Layout() {
         </div>
       </header>
 
-      <div className={`drawer ${menuOpen ? 'open' : ''}`} aria-hidden={!menuOpen}>
+      {/* inert (fechado): some para o leitor de tela E para o Tab — aria-hidden sozinho deixava links focáveis escondidos */}
+      <div className={`drawer ${menuOpen ? 'open' : ''}`} inert={!menuOpen}>
         <div className="drawer-head"><Brand horizontal onClick={() => setMenuOpen(false)} /><button className="icon-button" onClick={() => setMenuOpen(false)} aria-label="Fechar menu"><X /></button></div>
         {navItems.map(item => <Link to={item.to} key={item.label} className={isActive(item, location, params, navCategories) ? 'active' : ''}>{item.label}<ArrowRight /></Link>)}
         <Link to="/entrar" className="drawer-account">{user && profile?.avatar_url ? <img className="account-photo" src={profile.avatar_url} alt="" /> : <UserRound />} {user ? 'Minha conta' : 'Entrar / criar conta'}</Link>
@@ -344,7 +353,7 @@ export default function Layout() {
       </div>
       {menuOpen && <button className="backdrop" onClick={() => setMenuOpen(false)} aria-label="Fechar menu" />}
 
-      <main id="conteudo" key={location.pathname}>
+      <main id="conteudo" key={location.pathname} className={navigated.current ? 'page-enter' : undefined}>
         <Outlet />
       </main>
 
@@ -357,7 +366,7 @@ export default function Layout() {
             </div>
             <div className="community-form"><Newsletter /></div>
             <div className="community-art" aria-hidden="true">
-              <img src="/img/logo/emblema.webp" alt="" />
+              <img src="/img/logo/emblema-160.webp" alt="" loading="lazy" width="160" height="217" />
               {footer.newsletterScript && <p><Lines text={footer.newsletterScript} /><HandHeart className="hand-heart small" /></p>}
             </div>
           </div>

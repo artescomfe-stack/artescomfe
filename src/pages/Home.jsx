@@ -108,6 +108,14 @@ function Hero({ content }) {
   const slide = slides[current] || slides[0]
   const features = featuresOf(slide.features)
   const small = useSmallScreen()
+  // Só a 1ª foto entra na abertura; as outras baixam quando a página termina de carregar (antes da troca de slide).
+  const [pageLoaded, setPageLoaded] = useState(() => typeof document !== 'undefined' && document.readyState === 'complete')
+  useEffect(() => {
+    if (pageLoaded) return
+    const on = () => setPageLoaded(true)
+    window.addEventListener('load', on, { once: true })
+    return () => window.removeEventListener('load', on)
+  }, [pageLoaded])
   // Arrastar para o lado (dedo ou mouse): esquerda = próximo, direita = anterior.
   const touch = useRef(null)
   const onPointerDown = e => { touch.current = { x: e.clientX, y: e.clientY } }
@@ -132,7 +140,7 @@ function Hero({ content }) {
         return (
           <img key={item.image + index} className={`${index === current ? 'active' : ''} ${crop ? 'mobile-crop' : ''}`} src={crop ? item.mobile : item.image}
             srcSet={crop ? mobileSrcSet(item.mobile) : heroSrcSet(item.image)} sizes="100vw" alt={index === current ? (item.alt || '') : ''}
-            fetchPriority={index === 0 ? 'high' : 'auto'} draggable={false} />
+            fetchPriority={index === 0 ? 'high' : 'auto'} loading={index === 0 || pageLoaded ? 'eager' : 'lazy'} draggable={false} />
         )
       })}
       <div className="hero-inner">

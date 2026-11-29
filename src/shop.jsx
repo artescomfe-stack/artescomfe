@@ -1,7 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { products } from './products.js'
 import { refreshCatalog } from './data.js'
-import { supabase } from './supabase.js'
+import { announceSupabase, hasSupabase, loadSupabase, needsAuthNow, onSupabase } from './supabaseLazy.js'
 
 // Estado compartilhado da loja: catálogo, conta, sacola, favoritos e avisos ("foi para a sacola").
 // Sacola e favoritos ficam salvos no aparelho do cliente (localStorage).
@@ -26,7 +26,10 @@ export function ShopProvider({ children }) {
   const [bagOpen, setBagOpen] = useState(false)
   const [toast, setToast] = useState(null)
   const [session, setSession] = useState(null)
-  const [authReady, setAuthReady] = useState(!supabase)
+  // Cliente do Supabase (login/favoritos da conta). Só é baixado quando há sessão salva neste aparelho
+  // ou quando uma página que precisa dele (entrar, conta, produto) o carrega — ver supabaseLazy.js.
+  const [supabase, setSupabase] = useState(null)
+  const [authReady, setAuthReady] = useState(() => !hasSupabase || !needsAuthNow())
   const [profile, setProfile] = useState(null)
   const [recovering, setRecovering] = useState(false)
   const likedRef = useRef(liked)
@@ -56,6 +59,11 @@ export function ShopProvider({ children }) {
     })
   }, [catalogVersion])
 
+  useEffect(() => {
+    onSupabase(setSupabase)
+    if (needsAuthNow()) loadSupabase().then(announceSupabase)
+  }, [])
+
   // Sessão de login.
   useEffect(() => {
     if (!supabase) return
@@ -76,11 +84,11 @@ export function ShopProvider({ children }) {
       if (event === 'PASSWORD_RECOVERY') setRecovering(true)
     })
     return () => subscription.unsubscribe()
-  }, [])
+  }, [supabase])
 
   // Perfil + favoritos da conta (junta os favoritos do aparelho com os da conta).
   useEffect(() => {
-    if (!user) { setProfile(null); return }
+    if (!user || !supabase) { setProfile(null); return }
     let alive = true
     ;(async () => {
       const [{ data: prof }, { data: favs }] = await Promise.all([
@@ -95,7 +103,7 @@ export function ShopProvider({ children }) {
       if (alive) setLiked(list => [...new Set([...list, ...remote])])
     })()
     return () => { alive = false }
-  }, [user?.id, catalogVersion])
+  }, [user?.id, catalogVersion, supabase])
 
   const addToBag = useCallback(product => {
     if (!product.available) return
@@ -109,17 +117,17 @@ export function ShopProvider({ children }) {
     const isLiked = likedRef.current.includes(id)
     setLiked(list => isLiked ? list.filter(item => item !== id) : [...list, id])
     const product_id = uuidOf(id)
-    if (!user || !product_id) return
+    if (!user || !product_id || !supabase) return
     const request = isLiked
       ? supabase.from('favorites').delete().eq('product_id', product_id)
       : supabase.from('favorites').upsert({ product_id }, { ignoreDuplicates: true })
     request.then(({ error }) => { if (error) console.warn('Favorito não sincronizado.', error) })
-  }, [user])
+  }, [user, supabase])
 
   const signOut = useCallback(async () => {
     await supabase?.auth.signOut()
     setRecovering(false)
-  }, [])
+  }, [supabase])
 
   const value = useMemo(() => ({
     catalogVersion,

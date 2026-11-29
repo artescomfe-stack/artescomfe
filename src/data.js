@@ -1,4 +1,4 @@
-import { supabase } from './supabase.js'
+import { hasSupabase, restGet } from './supabaseLazy.js'
 import { setCategories, setProducts } from './products.js'
 import { store } from './store.js'
 import { setContent } from './content.js'
@@ -11,7 +11,7 @@ import { setContent } from './content.js'
 const CACHE_KEY = 'artescomfe-catalogo-v2'
 
 const PRODUCT_FIELDS = `id, code, slug, old_slugs, name, type, line, category_label, finish, swatch, material, dimensions,
-  price, old_price, available, is_new, photo_align, sort_order, description, details,
+  price, old_price, available, is_new, photo_align, detail_photo, sort_order, description, details,
   installments_times, installment_value, installment_note,
   product_images ( path, thumb_path, position ),
   product_categories ( category_id )`
@@ -46,6 +46,7 @@ const fromRow = (row, slugById) => {
     available: row.available,
     isNew: row.is_new,
     photoAlign: row.photo_align,
+    detailPhoto: row.detail_photo || undefined, // foto ao lado das abas (painel → Foto de detalhe)
     description: row.description,
     installmentsTimes: row.installments_times || undefined, // vazio = padrão da loja
     installmentValue: row.installment_value ? Number(row.installment_value) : undefined,
@@ -83,23 +84,26 @@ try {
 } catch { /* sem cache: segue com o catálogo local */ }
 
 export async function refreshCatalog() {
-  if (!supabase) return false
-  const [productsRes, categoriesRes, settingsRes, contentRes] = await Promise.all([
+  if (!hasSupabase) return false
+  // Chamadas diretas à API do banco (sem baixar o supabase-js — ver supabaseLazy.js). Leitura pública.
+  const select = fields => `select=${encodeURIComponent(fields.replace(/\s+/g, ''))}`
+  const soft = promise => promise.catch(error => { console.warn('Supabase:', error); return null })
+  const [rows, categories, settings, content] = await Promise.all([
     // Só produtos visíveis (quem administra também vê o site como a cliente vê).
-    supabase.from('products').select(PRODUCT_FIELDS).eq('active', true).order('sort_order').order('name'),
-    supabase.from('categories').select(CATEGORY_FIELDS).eq('active', true).order('sort_order'),
-    supabase.from('store_settings').select(SETTINGS_FIELDS).maybeSingle(),
-    supabase.from('site_content').select('key, value'),
+    soft(restGet(`products?${select(PRODUCT_FIELDS)}&active=eq.true&order=sort_order,name`)),
+    soft(restGet(`categories?${select(CATEGORY_FIELDS)}&active=eq.true&order=sort_order`)),
+    soft(restGet(`store_settings?${select(SETTINGS_FIELDS)}&limit=1`)),
+    soft(restGet('site_content?select=key,value')),
   ])
-  if (productsRes.error || !productsRes.data?.length) {
-    console.warn('Não foi possível carregar o catálogo do Supabase.', productsRes.error)
+  if (!rows?.length) {
+    console.warn('Não foi possível carregar o catálogo do Supabase.')
     return false
   }
   const payload = {
-    rows: productsRes.data,
-    categories: categoriesRes.data || [],
-    settings: settingsRes.data,
-    content: Object.fromEntries((contentRes.data || []).map(r => [r.key, r.value])),
+    rows,
+    categories: categories || [],
+    settings: settings?.[0] ?? null,
+    content: Object.fromEntries((content || []).map(r => [r.key, r.value])),
   }
   apply(payload)
   try { localStorage.setItem(CACHE_KEY, JSON.stringify(payload)) } catch { /* navegação privada */ }

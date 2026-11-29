@@ -22,6 +22,7 @@ export const Lines = ({ text, lastEm = false }) => {
 
 // Imagens otimizadas em /public/img. Cada banner tem duas versões (leve e grande); o navegador escolhe a ideal.
 export const logo = '/img/logo/emblema.webp'
+const logoSmall = '/img/logo/emblema-160.webp'
 export const logoFull = '/img/logo/logo.webp'
 // Banners: hero 2400px (+ versão 1200px) · boxes 1600px (+ versão 800px)
 // Fotos enviadas pelo painel seguem o mesmo padrão (nome.webp + nome-800.webp / -1200.webp).
@@ -63,14 +64,17 @@ export function Brand({ onClick, light = false, horizontal = false }) {
   if (horizontal) {
     return (
       <Link to="/" className="brand horizontal" aria-label="Artes com Fé, página inicial" onClick={onClick}>
-        <img src={store.logo || logo} alt="" width="354" height="480" />
+        <img src={store.logo || logo} srcSet={store.logo ? undefined : `${logoSmall} 160w, ${logo} 354w`} sizes="66px" alt="" width="354" height="480" />
         <span className="brand-name">Artes com Fé<small>Arte Sacra • Devoção • Tradição</small></span>
       </Link>
     )
   }
+  const custom = light && store.logoFooter
+  const src = light ? (store.logoFooter || '/img/logo/logo-claro.webp') : logoFull
   return (
     <Link to="/" className={`brand ${light ? 'light' : ''}`} aria-label="Artes com Fé, página inicial" onClick={onClick}>
-      <img src={light ? (store.logoFooter || '/img/logo/logo-claro.webp') : logoFull} alt="Artes com Fé" width="495" height="840" />
+      {/* srcSet: versão de 280px para telas comuns (o logo aparece com ~130px de largura); a grande só em telas de alta densidade. */}
+      <img src={src} srcSet={custom ? undefined : `${src.replace(/\.webp$/, '-280.webp')} 280w, ${src} 495w`} sizes="150px" loading={light ? 'lazy' : undefined} alt="Artes com Fé" width="495" height="840" />
     </Link>
   )
 }

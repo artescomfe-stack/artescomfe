@@ -136,7 +136,7 @@ body { font-family: var(--sans); }
 .community-form .newsletter-ok { color: var(--wine); font-weight: 600; }
 .community-form .newsletter-error { color: #9b3a35; }
 .community-art { position: relative; display: flex; align-items: center; gap: 10px; }
-.community-art img { width: 64px; opacity: .85; }
+.community-art img { width: 64px; height: auto; opacity: .85; }
 .community-art p { margin: 0; color: var(--wine); font-family: var(--script); font-size: 40px; line-height: .85; transform: rotate(-6deg); }
 .community-art .hand-heart.small { stroke: var(--gold); }
 @media (max-width: 900px) { .community-band-inner { grid-template-columns: 1fr; } .community-art { display: none; } }

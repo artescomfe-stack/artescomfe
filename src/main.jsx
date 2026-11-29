@@ -8,15 +8,17 @@ import { ShopProvider } from './shop.jsx'
 import Layout from './Layout.jsx'
 import Home from './pages/Home.jsx'
 import Catalog from './pages/Catalog.jsx'
-import Product from './pages/Product.jsx'
 import About from './pages/About.jsx'
 import Promotions from './pages/Promotions.jsx'
 import Collection from './pages/Collection.jsx'
 import NotFound from './pages/NotFound.jsx'
-import Login from './pages/Login.jsx'
 
 // Painel da loja: só é baixado quando alguém abre /painel-loja.
 const AdminApp = lazy(() => import('./admin/AdminApp.jsx'))
+// Produto e Entrar/Conta usam o supabase-js (login, avaliações, favoritos): baixados ao abrir a página,
+// para a página inicial e o catálogo carregarem sem ele.
+const Product = lazy(() => import('./pages/Product.jsx'))
+const Login = lazy(() => import('./pages/Login.jsx'))
 
 // Páginas do site:
 //   /                     Início (prévia de tudo)
@@ -36,11 +38,11 @@ createRoot(document.getElementById('root')).render(
           <Route element={<Layout />}>
             <Route index element={<Home />} />
             <Route path="produtos" element={<Catalog />} />
-            <Route path="produto/:slug" element={<Product />} />
+            <Route path="produto/:slug" element={<Suspense fallback={null}><Product /></Suspense>} />
             <Route path="promocoes" element={<Promotions />} />
             <Route path="colecao" element={<Collection />} />
             <Route path="sobre" element={<About />} />
-            <Route path="entrar" element={<Login />} />
+            <Route path="entrar" element={<Suspense fallback={null}><Login /></Suspense>} />
             <Route path="*" element={<NotFound />} />
           </Route>
         </Routes>
