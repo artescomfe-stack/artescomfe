@@ -6,6 +6,7 @@ import { deleteProduct, getProduct, listCategories, nextProductCode, uniqueSlug,
 import { BASE } from '../sections.js'
 import { CardHead, InfoTip, Loading, Switch, errorText, useConfirm, useToast, useUnsavedGuard } from '../ui.jsx'
 import ProductPhotos, { syncPhotos } from '../components/ProductPhotos.jsx'
+import DetailPhoto, { DETAIL_DEFAULT } from '../components/DetailPhoto.jsx'
 
 // Categorias do painel → colunas que o site lê (products.type / products.line / category_label).
 const TYPE_BY_SLUG = { 'nossa-senhora': 'maria', santos: 'santo', 'jesus-cristo': 'jesus', 'sagrada-familia': 'familia' }
@@ -23,7 +24,7 @@ const FINISHES = {
 const emptyProduct = () => ({
   name: '', slug: '', price: '', old_price: '', description: '',
   finish: '', swatch: '', material: '', dimensions: '', is_new: true, photo_align: 'center', details: [],
-  active: true, available: true, categoryIds: [], photos: [],
+  active: true, available: true, categoryIds: [], photos: [], detail: { ...DETAIL_DEFAULT },
   inst_mode: 'padrao', inst_times: '6', inst_value: '', inst_note: '',
 })
 
@@ -35,6 +36,21 @@ const instForm = row => ({
 })
 const INST_MODES = [['padrao', 'Padrão'], ['custom', 'Personalizar'], ['avista', 'À vista']]
 
+// Foto de detalhe: banco guarda o arquivo escolhido (path); o formulário guarda a posição na lista.
+const detailForm = row => {
+  const d = row.detail_photo || {}
+  const images = row.product_images || []
+  const index = d.path ? images.findIndex(img => img.path === d.path) : -1
+  return { hidden: !!d.hidden, index: index === images.length - 1 ? -1 : index, x: d.x ?? 50, y: d.y ?? 50, zoom: d.zoom ?? 1 }
+}
+const detailRow = (detail, finalPhotos) => {
+  if (detail.hidden) return { hidden: true }
+  const index = detail.index >= 0 && detail.index < finalPhotos.length - 1 ? detail.index : -1
+  const plain = index === -1 && detail.x === 50 && detail.y === 50 && detail.zoom === 1
+  if (plain) return null // padrão: última foto, centralizada
+  return { ...(index >= 0 ? { path: finalPhotos[index].path } : {}), x: detail.x, y: detail.y, zoom: detail.zoom }
+}
+
 // Linha do banco → formulário
 const toForm = row => ({
   name: row.name, slug: row.slug,
@@ -45,6 +61,7 @@ const toForm = row => ({
   active: row.active, available: row.available,
   categoryIds: (row.product_categories || []).map(pc => pc.category_id),
   photos: (row.product_images || []).map(img => ({ id: img.id, path: img.path, thumb_path: img.thumb_path })),
+  detail: detailForm(row),
   ...instForm(row),
 })
 
@@ -234,7 +251,14 @@ export default function ProductEditor() {
       if (added.length) { const { error } = await supabase.from('product_categories').insert(added.map(category_id => ({ product_id: productId, category_id }))); if (error) throw error }
 
       // fotos (etapa 6): envia as novas, grava a ordem e apaga as removidas
-      await syncPhotos({ productId, code, name: fields.name, photos: form.photos, previous: row?.product_images || [] })
+      const finalPhotos = await syncPhotos({ productId, code, name: fields.name, photos: form.photos, previous: row?.product_images || [] })
+
+      // foto de detalhe (depende dos endereços finais das fotos, por isso vem depois do envio)
+      const detail_photo = detailRow(form.detail, finalPhotos)
+      if (JSON.stringify(detail_photo) !== JSON.stringify(row?.detail_photo ?? null)) {
+        const { error } = await supabase.from('products').update({ detail_photo }).eq('id', productId)
+        if (error) throw error
+      }
 
       const fresh = await getProduct(productId)
       const f = toForm(fresh)
@@ -296,6 +320,11 @@ export default function ProductEditor() {
           <section className="adm-card adm-ed-photos">
             <CardHead title="Fotos" text="A primeira foto é a capa." info="Proporção do site: 4 × 5 (retrato), com a peça centralizada. A primeira foto é a capa do produto nos cards e na página." />
             <ProductPhotos photos={form.photos} onChange={photos => set('photos', photos)} />
+          </section>
+
+          <section className="adm-card adm-ed-detail-photo">
+            <CardHead title="Foto de detalhe" text="A foto ao lado de “Sobre a imagem / Medidas e cuidados” na página do produto." info={'No site essa foto fica deitada (4 × 3) e corta parte da peça.\n\nArraste a foto para enquadrar (ex.: mostrar o rosto), use o zoom para aproximar, escolha outra foto ou retire a foto da página.'} />
+            <DetailPhoto value={form.detail} photos={form.photos} onChange={detail => set('detail', detail)} />
           </section>
 
           <section className="adm-card adm-ed-kind">

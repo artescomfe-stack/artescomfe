@@ -289,7 +289,15 @@ export default function Product() {
     ...products.filter(p => p.id !== product.id && p.available && p.type === product.type),
     ...products.filter(p => p.id !== product.id && p.available && p.type !== product.type),
   ].slice(0, 4)
-  const detailPhoto = product.photos[product.photos.length - 1]
+  // Foto de detalhe (painel → editor do produto): escolhida, enquadrada (ponto focal + zoom) ou retirada.
+  const detail = product.detailPhoto || {}
+  const detailPhoto = detail.hidden ? null : (detail.path && product.photos.includes(detail.path) ? detail.path : product.photos[product.photos.length - 1])
+  const framed = detail.x != null || detail.y != null || detail.zoom
+  const detailStyle = framed ? {
+    objectPosition: `${detail.x ?? 50}% ${detail.y ?? 50}%`,
+    transformOrigin: `${detail.x ?? 50}% ${detail.y ?? 50}%`,
+    '--detail-zoom': detail.zoom || 1,
+  } : product.photoStyle
 
   return (
     <div className="pdp-page" key={product.id}>
@@ -347,12 +355,14 @@ export default function Product() {
           </div>
         </div>
 
-        <div className="pdp-details">
+        <div className={`pdp-details ${detailPhoto ? '' : 'no-photo'}`}>
           <InfoTabs product={product} />
-          <figure className="pdp-detail-photo" data-reveal="zoom">
-            <img src={detailPhoto} alt={`Detalhe de ${product.name}`} loading="lazy" style={product.photoStyle} />
-            <figcaption>Fé em cada detalhe</figcaption>
-          </figure>
+          {detailPhoto && (
+            <figure className="pdp-detail-photo" data-reveal="zoom">
+              <img src={detailPhoto} alt={`Detalhe de ${product.name}`} loading="lazy" style={detailStyle} />
+              <figcaption>Fé em cada detalhe</figcaption>
+            </figure>
+          )}
         </div>
       </div>
 

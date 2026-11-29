@@ -156,4 +156,5 @@ export async function syncPhotos({ productId, code, name, photos, previous }) {
   const kept = new Set(finalList.flatMap(p => [p.path, p.thumb_path]))
   const dropped = previous.flatMap(p => [p.path, p.thumb_path]).filter(u => !kept.has(u))
   if (dropped.length) await removeUnusedFiles(dropped).catch(() => {})
+  return finalList
 }

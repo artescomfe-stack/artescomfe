@@ -5,7 +5,7 @@ import { supabase } from '../supabase.js'
 
 const must = ({ data, error }) => { if (error) throw error; return data }
 
-export const PRODUCT_COLUMNS = `id, code, slug, old_slugs, name, type, line, category_label, finish, swatch, material, dimensions, is_new, photo_align,
+export const PRODUCT_COLUMNS = `id, code, slug, old_slugs, name, type, line, category_label, finish, swatch, material, dimensions, is_new, photo_align, detail_photo,
   price, old_price, available, active, sort_order, description, details, installments_times, installment_value, installment_note, created_at, updated_at,
   product_images ( id, path, thumb_path, alt, position ),
   product_categories ( category_id )`

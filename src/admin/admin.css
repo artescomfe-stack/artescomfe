@@ -375,7 +375,7 @@ select.adm-input { appearance: auto; }
   .adm-editor-grid .adm-card { grid-column: 1 / -1; margin: 0 !important; }
   .adm-editor-grid .adm-ed-visibility, .adm-editor-grid .adm-ed-price { grid-column: auto; }
   .adm-ed-info { order: 1; } .adm-ed-visibility { order: 2; } .adm-ed-price { order: 3; } .adm-ed-inst { order: 3; } .adm-ed-cats { order: 4; }
-  .adm-ed-photos { order: 5; } .adm-ed-kind { order: 6; } .adm-ed-details { order: 7; } .adm-ed-delete { order: 8; }
+  .adm-ed-photos { order: 5; } .adm-ed-detail-photo { order: 5; } .adm-ed-kind { order: 6; } .adm-ed-details { order: 7; } .adm-ed-delete { order: 8; }
   .adm-ed-cats .adm-check-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
   .adm-editor-side { position: static; }
 }
@@ -965,3 +965,24 @@ a.adm-stat:hover { border-color: var(--adm-wine); }
   .adm-quickprice-field input { width: 62px; padding: 6px 0; font-size: 14px; }
   .adm-quickprice-edit .adm-icon-btn { width: 30px; height: 30px; }
 }
+
+/* ---------- Editor do produto: foto de detalhe ---------- */
+.adm-detail-photo { display: grid; gap: 14px; }
+.adm-detail-photo-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.adm-detail-photo .adm-seg-compact button { display: inline-flex; align-items: center; gap: 6px; }
+.adm-detail-photo .adm-seg-compact svg { width: 15px; height: 15px; }
+.adm-detail-frame { position: relative; overflow: hidden; aspect-ratio: 4 / 3; max-width: 520px; border-radius: 12px; background: var(--adm-soft); cursor: grab; touch-action: none; user-select: none; outline-offset: 3px; }
+.adm-detail-frame:active { cursor: grabbing; }
+.adm-detail-frame:focus-visible { outline: 2px solid var(--adm-accent); }
+.adm-detail-frame img { width: 100%; height: 100%; object-fit: cover; transform: scale(var(--detail-zoom, 1)); pointer-events: none; }
+.adm-detail-caption { position: absolute; left: 16px; bottom: 12px; color: #fff; font-family: Georgia, serif; font-style: italic; font-size: 22px; text-shadow: 0 2px 14px rgba(0, 0, 0, .4); pointer-events: none; }
+.adm-detail-drag { position: absolute; top: 10px; right: 10px; display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 99px; color: #fff; background: rgba(30, 15, 10, .55); font-size: 12px; font-weight: 600; pointer-events: none; }
+.adm-detail-drag svg { width: 14px; height: 14px; }
+.adm-detail-zoom { display: flex; align-items: center; gap: 12px; max-width: 520px; font-size: 13px; font-weight: 600; color: var(--adm-muted); }
+.adm-detail-zoom input { flex: 1; accent-color: var(--adm-wine); }
+.adm-detail-zoom b { min-width: 44px; text-align: right; color: var(--adm-text); }
+.adm-detail-pick > span { display: block; margin-bottom: 8px; font-size: 13px; font-weight: 600; color: var(--adm-muted); }
+.adm-detail-pick > div { display: flex; gap: 8px; flex-wrap: wrap; }
+.adm-detail-pick button { width: 56px; height: 70px; padding: 0; overflow: hidden; border: 2px solid transparent; border-radius: 8px; background: var(--adm-soft); cursor: pointer; }
+.adm-detail-pick button.active { border-color: var(--adm-wine); }
+.adm-detail-pick img { width: 100%; height: 100%; object-fit: cover; display: block; }
